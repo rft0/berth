@@ -25,11 +25,11 @@ func open(t *testing.T) (http.Handler, *core.Core) {
 			t.Fatal(err)
 		}
 	}
-	h, err := handler(c, core.NewMetrics(c))
+	s, err := newServer(c, core.NewMetrics(c))
 	if err != nil {
 		t.Skip(err) // the site has not been built
 	}
-	return h, c
+	return s.handler(), c
 }
 
 func do(h http.Handler, method, path, body string, change func(*http.Request)) *http.Response {

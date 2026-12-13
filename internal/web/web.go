@@ -16,7 +16,9 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,6 +26,7 @@ import (
 
 	"berth/internal/agent"
 	"berth/internal/core"
+	"berth/internal/proto"
 	"berth/internal/store"
 )
 
@@ -34,9 +37,8 @@ var dist embed.FS
 
 const cookieName = "__Host-berth"
 
-// What the browser may call, and whether only admins may. Setup and the
-// dashboard switch stay with the command line, and so does everything that
-// needs an upload.
+// What can be called from here, and whether only admins may. Setup and the
+// dashboard switch need SSH: they could cut off the connection they run on.
 //
 // Caddy is for admins because it serves the dashboard too: whoever edits it
 // could read their passwords.
@@ -58,12 +60,13 @@ type server struct {
 	metrics *core.Metrics
 	files   map[string]file
 	limiter limiter
+	uploads string // directory
 }
 
 // Serve runs the dashboard until ctx ends, then lets running calls finish.
 func Serve(ctx context.Context, c *core.Core, addr string) error {
 	metrics := core.NewMetrics(c)
-	h, err := handler(c, metrics)
+	s, err := newServer(c, metrics)
 	if err != nil {
 		return err
 	}
@@ -72,7 +75,7 @@ func Serve(ctx context.Context, c *core.Core, addr string) error {
 	base, stop := context.WithCancel(context.Background())
 	defer stop()
 	srv := &http.Server{
-		Handler:           h,
+		Handler:           s.handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		BaseContext:       func(net.Listener) context.Context { return base },
@@ -82,6 +85,7 @@ func Serve(ctx context.Context, c *core.Core, addr string) error {
 		return err
 	}
 	log.Printf("berth dashboard on http://%s", addr)
+	go s.sweep(ctx)
 
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(l) }()
@@ -96,12 +100,16 @@ func Serve(ctx context.Context, c *core.Core, addr string) error {
 	return srv.Shutdown(end)
 }
 
-func handler(c *core.Core, m *core.Metrics) (http.Handler, error) {
+func newServer(c *core.Core, m *core.Metrics) (*server, error) {
 	files, err := loadFiles()
-	if err != nil {
-		return nil, err
-	}
-	s := &server{core: c, metrics: m, files: files, limiter: limiter{failures: map[string]*failure{}}}
+	return &server{
+		core: c, metrics: m, files: files,
+		limiter: limiter{failures: map[string]*failure{}},
+		uploads: filepath.Join(c.DataDir, "uploads"),
+	}, err
+}
+
+func (s *server) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/login", s.login)
 	mux.HandleFunc("POST /api/logout", s.logout)
@@ -109,6 +117,7 @@ func handler(c *core.Core, m *core.Metrics) (http.Handler, error) {
 	mux.HandleFunc("POST /api/password", s.password)
 	mux.HandleFunc("GET /api/metrics", s.usage)
 	mux.HandleFunc("POST /api/call/{method}", s.call)
+	mux.HandleFunc("PUT /api/upload/{id}", s.upload)
 	mux.HandleFunc("/api/", http.NotFound)
 	mux.HandleFunc("/", s.static)
 
@@ -124,10 +133,19 @@ func handler(c *core.Core, m *core.Metrics) (http.Handler, error) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			// no-transform: compressing would hold back live progress.
 			h.Set("Cache-Control", "no-store, no-transform")
-			r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+			limit := int64(1 << 20)
+			if strings.HasPrefix(r.URL.Path, "/api/upload/") {
+				limit = proto.UploadPart
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
+			if v := r.Header.Get(proto.VersionHeader); v != "" && v != strconv.Itoa(proto.Version) {
+				client, _ := strconv.Atoi(v)
+				fail(w, http.StatusBadRequest, proto.Mismatch(client).Error())
+				return
+			}
 		}
 		guarded.ServeHTTP(w, r)
-	}), nil
+	})
 }
 
 func fail(w http.ResponseWriter, status int, text string) {
@@ -145,11 +163,22 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 }
 
 func (s *server) login(w http.ResponseWriter, r *http.Request) {
-	var body struct{ Name, Password string }
+	var body struct {
+		Name, Password string
+		CLI            bool // answer with a token instead of a cookie
+	}
 	if !decode(w, r, &body) {
 		return
 	}
-	if account := s.check(w, r, body.Name, body.Password, "That username or password is not right."); account != nil {
+	account := s.check(w, r, body.Name, body.Password, "That username or password is not right.")
+	switch {
+	case account == nil:
+	case body.CLI:
+		if token := s.newSession(w, account, core.CLISession); token != "" {
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(proto.Login{Token: token, Name: account.Name})
+		}
+	default:
 		s.start(w, account)
 	}
 }
@@ -211,14 +240,22 @@ func (s *server) check(w http.ResponseWriter, r *http.Request, name, password, w
 
 // start logs this browser in.
 func (s *server) start(w http.ResponseWriter, account *store.Account) {
-	token, lifetime, err := s.core.NewSession(account)
+	if token := s.newSession(w, account, core.BrowserSession); token != "" {
+		setCookie(w, token, int(core.BrowserSession.Seconds()))
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// newSession returns the token of a new login. If that fails, it answers the
+// request itself and returns "".
+func (s *server) newSession(w http.ResponseWriter, account *store.Account, lifetime time.Duration) string {
+	token, err := s.core.NewSession(account, lifetime)
 	if err != nil {
 		log.Printf("login: %v", err)
 		fail(w, http.StatusInternalServerError, "The server could not log you in. See journalctl -u berth.")
-		return
+		return ""
 	}
-	setCookie(w, token, int(lifetime.Seconds()))
-	w.WriteHeader(http.StatusNoContent)
+	return token
 }
 
 func setCookie(w http.ResponseWriter, value string, maxAge int) {
@@ -226,7 +263,11 @@ func setCookie(w http.ResponseWriter, value string, maxAge int) {
 		Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode})
 }
 
+// token is the cookie of a browser or the token of a command line.
 func token(r *http.Request) string {
+	if t, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+		return t
+	}
 	if c, err := r.Cookie(cookieName); err == nil {
 		return c.Value
 	}
@@ -290,7 +331,7 @@ func (s *server) call(w http.ResponseWriter, r *http.Request) {
 	method := r.PathValue("method")
 	adminsOnly, known := methods[method]
 	if !known {
-		fail(w, http.StatusNotFound, "The dashboard cannot do this.")
+		fail(w, http.StatusNotFound, "This does not work through the dashboard. Connect over SSH, or run it on the server itself.")
 		return
 	}
 	if adminsOnly && !account.Admin {
@@ -302,21 +343,37 @@ func (s *server) call(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusRequestEntityTooLarge, "The request is too large.")
 		return
 	}
-	if method == "deploy" {
-		var p core.DeployRequest
-		if err := json.Unmarshal(params, &p); err != nil || p.Source != core.SourceRegistry {
-			fail(w, http.StatusBadRequest, "The dashboard deploys images from a registry. Use berth deploy for a folder.")
-			return
-		}
-	}
 
 	ctx := r.Context()
 	if method != "logs" {
 		// Closing the tab must not cut a deployment in half.
 		ctx = context.WithoutCancel(ctx)
 	}
+	var payload io.Reader = untilDone{ctx}
+	if method == "deploy" {
+		var p core.DeployRequest
+		err := json.Unmarshal(params, &p)
+		switch id := r.FormValue("upload"); {
+		case err == nil && p.Source == core.SourceRegistry:
+		case err == nil && id != "" && (p.Source == core.SourceUpload || p.Source == core.SourceStatic):
+			path := s.uploadPath(account, id)
+			f, err := os.Open(path)
+			if err != nil {
+				fail(w, http.StatusConflict, "The server does not have this upload. Try again.")
+				return
+			}
+			defer os.Remove(path)
+			defer f.Close()
+			payload = f
+		default:
+			fail(w, http.StatusBadRequest, "The dashboard deploys images from a registry. Use berth deploy for a folder.")
+			return
+		}
+	}
 	w.Header().Set("Content-Type", "application/x-ndjson")
-	agent.Run(ctx, s.core, method, params, untilDone{ctx}, flusher{w, http.NewResponseController(w)})
+	out := &flusher{w: w, c: http.NewResponseController(w)}
+	defer heartbeat(out, 15*time.Second)()
+	agent.Run(ctx, s.core, method, params, payload, out)
 }
 
 // untilDone is an empty payload that ends when the browser goes away.
@@ -329,11 +386,14 @@ func (u untilDone) Read([]byte) (int, error) {
 
 // flusher sends every line at once.
 type flusher struct {
-	w io.Writer
-	c *http.ResponseController
+	mu sync.Mutex
+	w  io.Writer
+	c  *http.ResponseController
 }
 
-func (f flusher) Write(p []byte) (int, error) {
+func (f *flusher) Write(p []byte) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	n, err := f.w.Write(p)
 	if err == nil {
 		err = f.c.Flush()

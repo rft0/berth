@@ -17,9 +17,14 @@ import (
 )
 
 const (
-	minPassword     = 12
-	passwordRounds  = 600_000 // PBKDF2-SHA256: slow on purpose, but needs no memory
-	sessionLifetime = 30 * 24 * time.Hour
+	minPassword    = 12
+	passwordRounds = 600_000 // PBKDF2-SHA256: slow on purpose, but needs no memory
+)
+
+// How long a login lasts.
+const (
+	BrowserSession = 30 * 24 * time.Hour
+	CLISession     = 90 * 24 * time.Hour
 )
 
 var accountRe = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,31}$`)
@@ -140,9 +145,9 @@ func tokenHash(token string) string {
 }
 
 // NewSession logs somebody in.
-func (c *Core) NewSession(account *store.Account) (token string, lifetime time.Duration, err error) {
+func (c *Core) NewSession(account *store.Account, lifetime time.Duration) (token string, err error) {
 	token = rand.Text()
-	return token, sessionLifetime, c.Store.AddSession(tokenHash(token), account.ID, time.Now().Add(sessionLifetime))
+	return token, c.Store.AddSession(tokenHash(token), account.ID, time.Now().Add(lifetime))
 }
 
 // Session returns who is logged in with token, or nil.

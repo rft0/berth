@@ -17,13 +17,13 @@ import (
 )
 
 func accountCmd() *cobra.Command {
-	cmd := &cobra.Command{Use: "account", Short: "Manage who can log in to the dashboard"}
+	cmd := &cobra.Command{Use: "account", Short: "Manage who can log in"}
 	var admin bool
 	add := &cobra.Command{
 		Use:   "add <username>",
 		Short: "Create an account",
-		Long: `Create an account for the dashboard. Every account can manage all apps. Only
-admins can manage accounts and edit the Caddy config.`,
+		Long: `Create an account for the dashboard and for ` + "`berth login`" + `. Every account can
+manage all apps. Only admins can manage accounts and edit the Caddy config.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name, err := core.CleanAccount(args[0])

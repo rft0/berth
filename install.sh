@@ -80,10 +80,11 @@ main() {
 		"$TARGET" setup </dev/null
 	fi
 
-	ip=$(hostname -I 2>/dev/null | cut -d ' ' -f 1)
 	echo
-	echo "Next, on your PC, with berth from https://github.com/$REPO/releases/latest:"
-	echo "  berth server add my-server ${SUDO_USER:-root}@${ip:-<server address>}"
+	echo "Next, if you have not done it yet, turn on the dashboard here:"
+	echo "  sudo berth dashboard on berth.example.com"
+	echo "Then, on your PC, with berth from https://github.com/$REPO/releases/latest:"
+	echo "  berth login berth.example.com"
 	echo "  berth deploy my-app --domain my-app.example.com"
 }
 

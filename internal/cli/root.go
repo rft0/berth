@@ -37,7 +37,7 @@ func Main() int {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.PersistentFlags().StringVar(&serverFlag, "server", "", "server name or user@host (default: the current server)")
+	root.PersistentFlags().StringVar(&serverFlag, "server", "", "server name, user@host or address of a dashboard (default: the current server)")
 	root.AddGroup(
 		&cobra.Group{ID: "apps", Title: "Apps:"},
 		&cobra.Group{ID: "config", Title: "App configuration:"},
@@ -46,7 +46,7 @@ func Main() int {
 	for group, cmds := range map[string][]*cobra.Command{
 		"apps":   {deployCmd(), listCmd(), logsCmd(), tailCmd(), deploymentsCmd(), rollbackCmd(), restartCmd(), stopCmd(), startCmd(), removeCmd()},
 		"config": {setCmd(), domainCmd(), envCmd(), secretCmd(), volumeCmd()},
-		"server": {setupCmd(), upgradeCmd(), serverCmd(), infoCmd(), caddyCmd(), dashboardCmd(), accountCmd()},
+		"server": {loginCmd(), logoutCmd(), setupCmd(), upgradeCmd(), serverCmd(), infoCmd(), caddyCmd(), dashboardCmd(), accountCmd()},
 	} {
 		for _, c := range cmds {
 			c.GroupID = group
@@ -94,7 +94,7 @@ func isLocal() (bool, error) {
 		return false, err
 	}
 	t, err := cfg.target(serverFlag)
-	return t == "", err
+	return t == remote.Target(""), err
 }
 
 // call runs a method on the selected server.

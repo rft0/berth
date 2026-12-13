@@ -21,25 +21,37 @@ curl -fsSL https://github.com/rft0/berth/releases/latest/download/install.sh | s
 ```
 
 That downloads berth, checks the file and runs `berth setup`, which installs the
-rest and asks for the username and password of your admin account for the
-[dashboard](#dashboard). Run it again to update berth.
+rest and asks for the username and password of your admin account. Run it again to
+update berth. Then point a DNS record at the server and turn on the
+[dashboard](#dashboard) there:
+
+```sh
+sudo berth dashboard on berth.example.com
+```
 
 On your PC, download the files of the
 [latest release](https://github.com/rft0/berth/releases/latest) into one folder
-and add it to your `PATH`. `berth.exe` is the program. The `berth-linux-*` files
-are what `berth setup` and `berth upgrade` install on servers. You also need
-Docker Desktop for builds and SSH key access to the server, as root or as a user
-with passwordless sudo. Then connect:
+and add it to your `PATH`. You also need Docker Desktop for builds. Then log in
+with your account:
 
 ```powershell
-berth server add my-server root@203.0.113.10
+berth login berth.example.com
 ```
 
-You can skip the first step and prepare the server from your PC instead:
+Your PC keeps a login for 90 days, never the password. `berth logout` ends it.
+
+### Over SSH
+
+Everything also works over SSH, without the dashboard. That needs SSH key access
+as root, or as a user with passwordless sudo:
 
 ```powershell
-berth setup root@203.0.113.10
+berth server add my-server root@203.0.113.10   # berth is already installed there
+berth setup root@203.0.113.10                  # or prepare a new server from your PC
 ```
+
+`berth setup`, `berth upgrade` and `berth dashboard` need SSH or the server itself.
+The `berth-linux-*` files of a release are what the first two install on servers.
 
 Setup installs Docker and Caddy if they are missing. If Caddy already serves
 sites on that server, berth imports its Caddyfile and keeps them online. A server
@@ -101,11 +113,17 @@ The charts go back 24 hours. They are kept in memory, so they start again when t
 dashboard restarts, for example after `berth upgrade`.
 
 It is off by default, and while it is on it takes about 15 to 20 MB of memory.
-`berth dashboard off` turns it off again and keeps the accounts.
+`berth dashboard off` turns it off again and keeps the accounts. `berth login` needs
+it to be on.
+
+With Cloudflare, set the DNS record of the dashboard to "DNS only". Otherwise all
+visitors share the addresses of Cloudflare, and wrong passwords of a stranger can
+lock you out for a while.
 
 ### Accounts
 
-Everybody logs in with their own username and password. Admins add more people on
+Everybody logs in with their own username and password, in the browser and with
+`berth login`. Admins add more people on
 the Accounts page or with a command:
 
 ```powershell
@@ -150,6 +168,7 @@ least 12 characters. After 5 wrong ones an address has to wait 15 minutes.
 | `berth account add ayse`, `ls`, `password`, `rm` | who can log in to it |
 | `berth info` | free memory and disk of the server |
 | `berth upgrade` | update berth on the server |
+| `berth login berth.example.com`, `berth logout` | connect this PC with your account |
 | `berth server add`, `ls`, `use`, `rm` | several servers; `--server name` for one command |
 
 Changes to settings, variables and volumes restart the app right away, also
@@ -172,14 +191,18 @@ mistake.
 
 ## How it works
 
-The same program runs on both sides. Your PC starts `berth agent` on the server
-over SSH, sends one JSON request and reads JSON lines back, and then the agent
-exits.
+The same program runs on both sides. After `berth login`, your PC sends each
+command to the dashboard over HTTPS as one JSON request and reads JSON lines back.
+Uploads go ahead in parts of 8 MB, so limits of proxies do not matter, and wait on
+the disk of the server until the deployment has read them.
+
+Over SSH, your PC starts `berth agent` on the server instead, which answers one
+request in the same way and exits.
 
 ```
 cmd/berth         entry point
 internal/cli      commands: parse, ask, print
-internal/remote   runs requests on the server through ssh
+internal/remote   runs requests on the server through the dashboard or ssh
 internal/proto    the messages between both sides
 internal/web      the dashboard: login, API and the built site
 internal/agent    maps requests to core functions

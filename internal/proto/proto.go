@@ -1,16 +1,39 @@
 // Package proto defines what the berth on your PC and the berth on the server
-// say to each other over SSH.
+// say to each other.
 //
-// The client writes one Request as a JSON line, followed by the raw payload if
+// Over SSH, the client writes one Request as a JSON line, followed by the raw payload if
 // the method has one. The server answers with JSON lines, one Frame each, and
 // the last one is a result or an error.
+//
+// Through the dashboard, the method is in the URL, the params are the body and
+// the answer is the same. The payload goes ahead in parts of at most UploadPart
+// bytes to /api/upload/<id>, and ?upload=<id> connects the two.
 package proto
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 // Version goes up when an old client and a new server (or the other way
 // around) would no longer understand each other.
 const Version = 2
+
+// VersionHeader carries Version on requests to the dashboard. Browsers do not
+// send it: their side of the dashboard always comes from the server itself.
+const VersionHeader = "Berth-Protocol"
+
+// UploadPart is how much one request to the dashboard may upload. Cloudflare
+// refuses more than 100 MB.
+const UploadPart = 8 << 20
+
+// Heartbeat is a frame without a meaning. It keeps a silent connection open.
+const Heartbeat = "{}\n"
+
+// Mismatch says that the two sides do not understand each other.
+func Mismatch(client int) error {
+	return fmt.Errorf("berth on your PC and on the server do not match (protocol %d and %d): update the older one. On the server, run the install command again", client, Version)
+}
 
 // Request is the first line the client sends.
 type Request struct {
@@ -93,6 +116,11 @@ type (
 		Name     string `json:"name"`
 		Password string `json:"password,omitempty"`
 		Admin    bool   `json:"admin,omitempty"`
+	}
+	// Login is the answer to a login from the command line.
+	Login struct {
+		Token string `json:"token"`
+		Name  string `json:"name"`
 	}
 	// Caddy reads or replaces an editable part of the Caddyfile.
 	Caddy struct {

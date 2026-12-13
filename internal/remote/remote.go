@@ -1,5 +1,6 @@
-// Package remote runs requests on the server through the ssh program of this
-// PC, which brings its keys, agent, config and known hosts along.
+// Package remote runs requests on the server: through the ssh program of this
+// PC, which brings its keys, agent, config and known hosts along, or through the
+// dashboard of the server.
 package remote
 
 import (
@@ -18,6 +19,13 @@ import (
 	"berth/internal/agent"
 	"berth/internal/proto"
 )
+
+// Server is something that answers calls: a Target or a Dashboard.
+type Server interface {
+	// Call runs a method on the server. payload, if not nil, writes the data that
+	// goes with the request. The answer is decoded into out, if out is not nil.
+	Call(ctx context.Context, method string, params any, payload func(io.Writer) error, h Handler, out any) error
+}
 
 // Target is the machine that runs the apps: an SSH destination, or "" for this
 // machine.
@@ -55,6 +63,9 @@ func (t Target) command(ctx context.Context, remote string) *exec.Cmd {
 
 // CheckHost validates an SSH destination.
 func CheckHost(host string) error {
+	if IsURL(host) {
+		return fmt.Errorf("this is the address of a dashboard: run `berth login %s`", host)
+	}
 	if host == "" || strings.HasPrefix(host, "-") || strings.ContainsAny(host, " \t\r\n'\"") {
 		return fmt.Errorf("invalid SSH destination %q: use user@host", host)
 	}
@@ -96,8 +107,7 @@ func (t Target) Install(ctx context.Context, binary io.Reader) error {
 	return copyErr
 }
 
-// Call runs a method on the server. payload, if not nil, writes the data that
-// follows the request. The answer is decoded into out, if out is not nil.
+// Call runs a method on the server over SSH.
 func (t Target) Call(ctx context.Context, method string, params any, payload func(io.Writer) error, h Handler, out any) error {
 	raw, err := json.Marshal(params)
 	if err != nil {
@@ -159,13 +169,20 @@ func (t Target) Call(ctx context.Context, method string, params any, payload fun
 		return err
 	}
 	wait()
-	if answer.Type == proto.Error {
-		return &Error{Text: answer.Text, Log: answer.Data}
+	return answer.decode(out)
+}
+
+// final is the last frame of an answer.
+type final proto.Frame
+
+func (f *final) decode(out any) error {
+	if f.Type == proto.Error {
+		return &Error{Text: f.Text, Log: f.Data}
 	}
 	if out == nil {
 		return nil
 	}
-	return json.Unmarshal(answer.Value, out)
+	return json.Unmarshal(f.Value, out)
 }
 
 // open starts an agent and returns its two ends.
@@ -197,7 +214,7 @@ func (t Target) open(ctx context.Context) (io.WriteCloser, io.Reader, func() err
 
 // receive passes frames on until the final one, which it returns. nil means
 // that the stream ended without one.
-func receive(r io.Reader, h Handler) (*proto.Frame, error) {
+func receive(r io.Reader, h Handler) (*final, error) {
 	br := bufio.NewReader(r)
 	for {
 		line, err := br.ReadBytes('\n')
@@ -222,7 +239,7 @@ func receive(r io.Reader, h Handler) (*proto.Frame, error) {
 				h.Output(f.Data)
 			}
 		case proto.Result, proto.Error:
-			return &f, nil
+			return (*final)(&f), nil
 		}
 	}
 }

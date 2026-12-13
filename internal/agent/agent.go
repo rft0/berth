@@ -1,6 +1,5 @@
 // Package agent answers one request from a client. It maps method names to
-// core functions and knows nothing about SSH, so that an HTTP API can call the
-// same handlers later.
+// core functions and knows nothing about SSH or HTTP, which both end here.
 package agent
 
 import (
@@ -203,7 +202,7 @@ func serve(ctx context.Context, in io.Reader, w *writer) (any, error) {
 		return nil, fmt.Errorf("bad request: %w", err)
 	}
 	if req.Version != proto.Version {
-		return nil, fmt.Errorf("berth on your PC and on the server do not match (protocol %d and %d): update the older one; `berth upgrade` updates the server", req.Version, proto.Version)
+		return nil, proto.Mismatch(req.Version)
 	}
 	c, err := core.Open()
 	if err != nil {

@@ -100,7 +100,7 @@ func runSetup(cmd *cobra.Command, t remote.Target) error {
 // addServerCmd connects to a server where berth is already installed.
 func addServerCmd() *cobra.Command {
 	return &cobra.Command{
-		Use: "add <name> <user@host>", Short: "Connect to a server where berth is already installed", Args: cobra.ExactArgs(2),
+		Use: "add <name> <user@host>", Short: "Connect over SSH to a server where berth is already installed", Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name, host := args[0], args[1]
 			if err := remote.CheckHost(host); err != nil {
@@ -169,9 +169,13 @@ func upgradeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			t, err := cfg.target(serverFlag)
+			s, err := cfg.target(serverFlag)
 			if err != nil {
 				return err
+			}
+			t, ssh := s.(remote.Target)
+			if !ssh {
+				return errors.New("an update needs SSH: run `berth upgrade --server user@host`, or run the install command again on the server")
 			}
 			if t == "" {
 				return errors.New("run this on your PC, not on the server")
@@ -226,12 +230,7 @@ func serverCmd() *cobra.Command {
 		RunE: edit(func(c *config, name string) { c.Current = name }),
 	}, &cobra.Command{
 		Use: "rm <name>", Short: "Forget a server. Nothing changes on the server", Args: cobra.ExactArgs(1),
-		RunE: edit(func(c *config, name string) {
-			delete(c.Servers, name)
-			if c.Current == name {
-				c.Current = ""
-			}
-		}),
+		RunE: edit((*config).remove),
 	})
 	return cmd
 }
