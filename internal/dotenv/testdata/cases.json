@@ -1,0 +1,16 @@
+[
+  { "name": "plain lines", "text": "A=1\r\n\nB = two words \nE=", "want": [["A", "1"], ["B", "two words"], ["E", ""]] },
+  { "name": "byte order mark", "text": "\ufeffA=1", "want": [["A", "1"]] },
+  { "name": "comments", "text": "# first\nA=two words # note\nB=# nothing\nC=x#y\nD=a\t# note # more", "want": [["A", "two words"], ["B", ""], ["C", "x#y"], ["D", "a"]] },
+  { "name": "export", "text": "export A=1\n  export   B=2", "want": [["A", "1"], ["B", "2"]] },
+  { "name": "dollars and equals signs stay", "text": "A=pa$$w#rd=x\nURL=postgres://u:p@db:5432/x?a=b&c=d", "want": [["A", "pa$$w#rd=x"], ["URL", "postgres://u:p@db:5432/x?a=b&c=d"]] },
+  { "name": "single quotes", "text": "A='it $is #1 \\n'  # note", "want": [["A", "it $is #1 \\n"]] },
+  { "name": "double quotes", "text": "A=\"line\\nbreak \\\"q\\\" C:\\\\new \\$x \\z\" # note", "want": [["A", "line\nbreak \"q\" C:\\new $x \\z"]] },
+  { "name": "quotes over several lines", "text": "KEY=\"-----BEGIN-----\nabc=\n\n-----END-----\"\nLAST='x'", "want": [["KEY", "-----BEGIN-----\nabc=\n\n-----END-----"], ["LAST", "x"]] },
+  { "name": "nothing", "text": "\n# only a comment\n", "want": [] },
+  { "name": "no equals sign", "text": "A=1\nnovalue", "error": "2" },
+  { "name": "no key", "text": "=1", "error": "1" },
+  { "name": "space in the key", "text": "two words=1", "error": "1" },
+  { "name": "open quote", "text": "X=1\nA=\"open\nB=1", "error": "2" },
+  { "name": "text after a quote", "text": "A='x' y", "error": "1" }
+]

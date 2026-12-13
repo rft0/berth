@@ -1,0 +1,656 @@
+/* mystyle: colours, type and the shared parts. Import once in the root +layout.svelte. */
+
+:root {
+	--bg: #131315;
+	--surface: #1c1c1f; /* cards, fields, buttons, the selected item */
+	--raised: #222226; /* a surface on hover; tooltips and open menus */
+	--highlight: #34343a; /* the option under the pointer in an open menu */
+
+	--line: #2a2a2e; /* borders and dividers */
+	--line-strong: #3a3a3f; /* border of tooltips and menus, of a field on hover */
+	--line-hover: #6f6b65; /* border of a button on hover; placeholder text */
+
+	--text: #ece7df;
+	--muted: #9a958d; /* secondary text, icons at rest, focus outlines */
+	--danger: #f09aab;
+
+	--focus-ring: 0 0 0 2px rgb(154 149 141 / 0.32); /* glow around a focused field */
+
+	--serif: 'Literata', Georgia, 'Times New Roman', serif;
+
+	--step--1: 0.875rem;
+	--step-0: 1rem;
+	--step-1: 1.25rem;
+	--step-2: 1.625rem;
+	--step-4: clamp(2.75rem, 7vw, 4.25rem);
+
+	--gutter: 1.25rem;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	scrollbar-gutter: stable; /* the page stays put when it gets long */
+	color-scheme: dark;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--serif);
+	font-size: var(--step-0);
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* ---- text ---- */
+
+h1 {
+	margin: 0;
+	font-size: var(--step-2);
+	font-weight: 500;
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+}
+/* the headline of a home page or of a page about one thing */
+h1.display {
+	font-size: var(--step-4);
+	font-variation-settings: 'opsz' 72;
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+	text-wrap: balance;
+}
+h2 {
+	margin: 2rem 0 0.75rem;
+	font-size: var(--step-0);
+	font-weight: 600;
+}
+small {
+	color: var(--muted);
+	font-size: var(--step--1);
+}
+.muted {
+	color: var(--muted);
+}
+
+a {
+	color: var(--text);
+	text-decoration-color: var(--muted);
+	text-underline-offset: 3px;
+}
+:where(a, button, summary):focus-visible {
+	outline: 2px solid var(--muted);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+/* ---- page ---- */
+
+.page {
+	max-width: 90rem;
+	margin: 0 auto;
+	padding: 1.5rem clamp(1rem, 2.5vw, 2rem) 3rem;
+}
+
+/* ---- buttons: also for links that look like one ---- */
+
+.button {
+	border-radius: 10px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	padding: 0.75rem 1.3rem;
+	border: 1px solid var(--line);
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+.button:hover {
+	border-color: var(--line-hover);
+	background: var(--raised);
+}
+.button.primary {
+	border-color: var(--text);
+	background: var(--text);
+	color: var(--bg);
+}
+.button.primary:hover {
+	border-color: #fff;
+	background: #fff;
+}
+.button.small,
+.button.quiet {
+	padding: 0.35rem 0.8rem;
+	border-radius: 8px;
+	font-size: var(--step--1);
+	font-weight: 400;
+}
+.button.quiet {
+	border-color: transparent;
+	background: none;
+	color: var(--muted);
+}
+.button.quiet:hover {
+	color: var(--text);
+}
+.button:is(:disabled, [aria-disabled='true']) {
+	opacity: 0.6;
+	cursor: default;
+}
+
+/* buttons side by side */
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+/* a button that is only an icon; give it an aria-label */
+.icon-button {
+	display: grid;
+	place-items: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+}
+.icon-button:hover {
+	color: var(--text);
+}
+.icon-button:is([aria-current='page'], [aria-pressed='true']) {
+	background: var(--surface);
+	color: var(--text);
+}
+
+/* ---- a choice of a few: buttons with aria-pressed, joined in one border ---- */
+
+.seg {
+	display: inline-flex;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	overflow: hidden;
+}
+.seg button {
+	padding: 0.35rem 0.8rem;
+	border: 0;
+	border-right: 1px solid var(--line);
+	background: transparent;
+	color: var(--muted);
+	font: inherit;
+	font-size: var(--step--1);
+	cursor: pointer;
+}
+.seg button:last-child {
+	border-right: 0;
+}
+.seg button:hover {
+	color: var(--text);
+}
+.seg button[aria-pressed='true'] {
+	background: var(--surface);
+	color: var(--text);
+	font-weight: 600;
+}
+.seg button:focus-visible {
+	outline-offset: -2px;
+}
+
+/* ---- fields ---- */
+
+.label {
+	display: block;
+	margin: 1.1rem 0 0.35rem;
+	color: var(--muted);
+	font-size: var(--step--1);
+}
+.input {
+	width: 100%;
+	padding: 0.75rem 0.9rem;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	transition:
+		border-color 0.15s,
+		box-shadow 0.15s;
+}
+.input::placeholder {
+	color: var(--line-hover);
+}
+.input:hover {
+	border-color: var(--line-strong);
+}
+.input:focus {
+	/* box-shadow is off in high contrast mode, where this outline gets a colour instead */
+	outline: 2px solid transparent;
+	border-color: var(--line);
+	box-shadow: var(--focus-ring);
+}
+/* the browser's autofill would paint the field light blue */
+.input:autofill {
+	box-shadow: inset 0 0 0 100px var(--surface);
+	-webkit-text-fill-color: var(--text);
+	caret-color: var(--text);
+}
+.input:autofill:focus {
+	box-shadow:
+		inset 0 0 0 100px var(--surface),
+		var(--focus-ring);
+}
+.error {
+	margin: 0.9rem 0 0;
+	color: var(--danger);
+	font-size: var(--step--1);
+}
+.error:empty {
+	margin: 0;
+}
+
+/* Dropdown. Browsers without "base-select" keep their own list for the open menu. */
+.select {
+	max-width: 100%;
+	padding: 0.4rem 0.6rem;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	font-size: var(--step--1);
+	cursor: pointer;
+}
+.select:focus-visible {
+	outline: 2px solid transparent;
+	box-shadow: var(--focus-ring);
+}
+@supports (appearance: base-select) {
+	.select,
+	.select::picker(select) {
+		appearance: base-select;
+	}
+	.select {
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.select:hover,
+	.select:open {
+		border-color: var(--line-hover);
+		background: var(--raised);
+	}
+	/* a chevron drawn from two borders */
+	.select::picker-icon {
+		content: '';
+		width: 0.45rem;
+		height: 0.45rem;
+		margin: 0 0.15rem 0.2rem auto;
+		border: solid var(--muted);
+		border-width: 0 1.5px 1.5px 0;
+		rotate: 45deg;
+	}
+	.select:open::picker-icon {
+		margin-bottom: -0.2rem;
+		rotate: 225deg;
+	}
+	.select::picker(select) {
+		margin: 0.4rem 0;
+		padding: 0.3rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 10px;
+		background: var(--raised);
+		color: var(--text);
+		box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+	}
+	.select option {
+		gap: 1.25rem;
+		padding: 0.45rem 0.65rem;
+		border-radius: 6px;
+		cursor: pointer;
+	}
+	.select option:is(:hover, :focus-visible) {
+		outline: none;
+		background: var(--highlight);
+	}
+	.select option:checked {
+		font-weight: 600;
+	}
+	.select option::checkmark {
+		order: 1;
+		margin-left: auto;
+		color: var(--muted);
+	}
+}
+
+/* ---- lists and boxes ---- */
+
+/* rows with a line between them: label on the left, value or control on the right */
+.rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	border-bottom: 1px solid var(--line);
+}
+.rows > * {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1.5rem;
+	padding: 0.9rem 0;
+	border-top: 1px solid var(--line);
+}
+.rows small {
+	display: block;
+}
+
+/* The whole row or card is one link: put .stretched on the link and .stretch on the box. Other
+   buttons in the box need position: relative and z-index: 1 to stay clickable. */
+.stretch {
+	position: relative;
+}
+.stretch:hover {
+	background: linear-gradient(90deg, var(--surface), transparent);
+}
+.stretch:has(.stretched:focus-visible) {
+	outline: 2px solid var(--muted);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+.stretched {
+	text-decoration: none;
+}
+.stretched:focus-visible {
+	outline: none;
+}
+.stretched::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+.card {
+	padding: 2rem 1.25rem;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--surface);
+}
+.notice {
+	margin: 0.75rem 0 0;
+	padding: 0.6rem 0.8rem;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+	font-size: var(--step--1);
+}
+
+/* ---- tooltip: <span class="has-tip"><button …/><span class="tip" aria-hidden="true">Name</span></span> ---- */
+
+.has-tip {
+	position: relative;
+	display: inline-block;
+}
+.tip {
+	position: absolute;
+	z-index: 3;
+	top: calc(100% + 0.6rem);
+	left: 50%;
+	translate: -50% 0;
+	padding: 0.2rem 0.6rem;
+	border: 1px solid var(--line-strong);
+	border-radius: 6px;
+	background: var(--raised);
+	color: var(--text);
+	font-size: var(--step--1);
+	line-height: 1.5;
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.12s;
+}
+/* the triangle: a turned square whose upper half sticks out */
+.tip::before {
+	content: '';
+	position: absolute;
+	top: -5px;
+	left: 50%;
+	width: 9px;
+	height: 9px;
+	border: 1px solid var(--line-strong);
+	border-right: 0;
+	border-bottom: 0;
+	border-top-left-radius: 2px;
+	background: var(--raised);
+	translate: -50% 0;
+	rotate: 45deg;
+}
+.has-tip > :focus-visible + .tip {
+	opacity: 1;
+	visibility: visible;
+}
+/* not on touch screens, where a tap would leave the tooltip hanging */
+@media (hover: hover) {
+	.has-tip > :hover + .tip {
+		opacity: 1;
+		visibility: visible;
+	}
+}
+
+/* ---- helpers ---- */
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+/* ---- berth ---- */
+
+:root {
+	--ok: #94d3a2; /* an app that runs; nothing else is green */
+	--mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace; /* only logs, config and commands */
+}
+.ok {
+	color: var(--ok);
+}
+.bad {
+	color: var(--danger);
+}
+code,
+.code {
+	font-family: var(--mono);
+	font-size: 0.8125rem;
+	line-height: 1.6;
+}
+textarea.input {
+	display: block;
+	min-height: 8rem;
+	resize: vertical;
+	tab-size: 4;
+}
+pre.code {
+	margin: 0;
+	overflow: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	tab-size: 4;
+}
+/* no browser arrows in number fields */
+input[type='number'] {
+	appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button {
+	appearance: none;
+}
+
+/* ---- dashboard ---- */
+
+:root {
+	--panel: #18181b; /* between the page and the fields */
+	--usage: #6f9ce0; /* measured CPU, memory and disk; nothing else is blue */
+	--usage-track: rgb(111 156 224 / 0.18);
+	--usage-high: #e0708a; /* almost full */
+}
+
+.panel {
+	min-width: 0;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--panel);
+}
+.panel + .panel {
+	margin-top: 1rem;
+}
+.panel > header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	padding: 0.9rem 1.25rem;
+}
+.panel h2 {
+	margin: 0;
+}
+.panel > .body {
+	padding: 0 1.25rem 1.25rem;
+}
+.panel .body > .label:first-child,
+.panel .body > form > .label:first-child {
+	margin-top: 0;
+}
+.panel .rows {
+	border-bottom: 0;
+}
+.panel .rows > * {
+	padding-inline: 1.25rem;
+}
+
+/* panels side by side; .content in the layout is the container */
+.grid {
+	display: grid;
+	gap: 1rem;
+	margin-top: 1rem;
+}
+.grid > .panel {
+	margin: 0;
+}
+.tiles {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (max-width: 45.99rem) {
+	.tiles > :last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+	}
+}
+@container (min-width: 46rem) {
+	.halves {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.tiles {
+		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	}
+}
+@container (min-width: 60rem) {
+	.main-side {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		align-items: start;
+	}
+}
+
+.table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.9375rem;
+	font-variant-numeric: tabular-nums;
+}
+.table :is(th, td) {
+	padding: 0.7rem 0.75rem;
+	text-align: left;
+}
+.table :is(th, td):first-child {
+	padding-left: 1.25rem;
+}
+.table :is(th, td):last-child {
+	padding-right: 1.25rem;
+}
+.table th {
+	padding-block: 0.5rem;
+	color: var(--muted);
+	font-size: var(--step--1);
+	font-weight: 400;
+	white-space: nowrap;
+}
+.table td {
+	border-top: 1px solid var(--line);
+}
+.table small {
+	display: block;
+	overflow-wrap: anywhere;
+}
+.table tr.stretch:hover {
+	background: var(--surface);
+}
+.table .end {
+	text-align: right;
+}
+/* columns that a narrow page can do without */
+@container (max-width: 46rem) {
+	.table .wide {
+		display: none;
+	}
+}
+@container (max-width: 32rem) {
+	.table .medium {
+		display: none;
+	}
+}
+
+.button.small {
+	font-weight: 500;
+}
+.button.primary.small {
+	font-weight: 600;
+}
+
+/* the state of an app: filled when it runs or needs attention, a ring when it is off */
+.dot {
+	flex: none;
+	width: 0.5rem;
+	height: 0.5rem;
+	border: 1.5px solid currentColor;
+	border-radius: 50%;
+}
+.dot:is(.ok, .bad) {
+	background: currentColor;
+}
+@container (max-width: 46rem) {
+	.table .icon-button.wide {
+		display: none;
+	}
+}
