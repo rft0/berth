@@ -1,0 +1,309 @@
+/* mystyle: colours, type and the shared parts. Import once in the root +layout.svelte. */
+
+:root {
+	--bg: #131315;
+	--surface: #1c1c1f; /* cards, fields, buttons, the selected item */
+	--raised: #222226; /* a surface on hover; tooltips and open menus */
+
+	--line: #2a2a2e; /* borders and dividers */
+	--line-strong: #3a3a3f; /* border of tooltips and menus, of a field on hover */
+	--line-hover: #6f6b65; /* border of a button on hover; placeholder text */
+
+	--text: #ece7df;
+	--muted: #9a958d; /* secondary text, icons at rest, focus outlines */
+
+	--serif: 'Literata', Georgia, 'Times New Roman', serif; /* headings */
+	--sans: 'Hanken Grotesk', system-ui, sans-serif; /* everything else */
+	--mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+
+	--step--1: 0.875rem;
+	--step-0: 1rem;
+	--step-1: 1.25rem;
+	--step-2: 1.625rem;
+	--step-4: clamp(2.75rem, 7vw, 4.25rem);
+
+	--gutter: 1.25rem;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	scrollbar-gutter: stable; /* the page stays put when it gets long */
+	color-scheme: dark;
+	scroll-padding-top: 5.5rem; /* the header, or a heading would end up behind it */
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--sans);
+	font-size: var(--step-0);
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* ---- text ---- */
+
+h1,
+h2,
+.name {
+	font-family: var(--serif);
+	font-variation-settings: 'opsz' 24; /* the sturdy cut, also at large sizes */
+}
+
+h1 {
+	margin: 0;
+	font-size: var(--step-2);
+	font-weight: 500;
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+}
+/* the headline of a home page or of a page about one thing */
+h1.display {
+	font-size: var(--step-4);
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+	text-wrap: balance;
+}
+h2 {
+	margin: 2rem 0 0.75rem;
+	font-size: var(--step-0);
+	font-weight: 600;
+}
+small {
+	color: var(--muted);
+	font-size: var(--step--1);
+}
+.muted {
+	color: var(--muted);
+}
+
+a {
+	color: var(--text);
+	text-decoration-color: var(--muted);
+	text-underline-offset: 3px;
+}
+:where(a, button, summary):focus-visible {
+	outline: 2px solid var(--muted);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+/* ---- buttons: also for links that look like one ---- */
+
+.button {
+	border-radius: 10px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	padding: 0.75rem 1.3rem;
+	border: 1px solid var(--line);
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+.button:hover {
+	border-color: var(--line-hover);
+	background: var(--raised);
+}
+.button.primary {
+	border-color: var(--text);
+	background: var(--text);
+	color: var(--bg);
+}
+.button.primary:hover {
+	border-color: #fff;
+	background: #fff;
+}
+.button.small,
+.button.quiet {
+	padding: 0.35rem 0.8rem;
+	border-radius: 8px;
+	font-size: var(--step--1);
+	font-weight: 400;
+}
+.button.quiet {
+	border-color: transparent;
+	background: none;
+	color: var(--muted);
+}
+.button.quiet:hover {
+	color: var(--text);
+}
+.button:is(:disabled, [aria-disabled='true']) {
+	opacity: 0.6;
+	cursor: default;
+}
+
+/* buttons side by side */
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+/* ---- helpers ---- */
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+/* ---- berth ---- */
+
+.wide {
+	max-width: 76rem;
+	margin-inline: auto;
+	padding-inline: var(--gutter);
+}
+
+p {
+	text-wrap: pretty;
+}
+
+code {
+	font-family: var(--mono);
+	font-size: 0.875em;
+}
+
+/* a block of code, with a button that copies it */
+.block {
+	position: relative;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface);
+}
+.block pre {
+	margin: 0;
+	padding: 0.9rem 1.1rem;
+	font-size: 0.9375rem;
+	line-height: 1.7;
+	tab-size: 4;
+	white-space: pre-wrap; /* a command is no use when half of it is out of sight */
+	overflow-wrap: anywhere;
+}
+pre code {
+	font-size: inherit;
+}
+.copy {
+	position: absolute;
+	top: 0.5rem;
+	right: 0.5rem;
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+}
+.copy:hover {
+	background: var(--raised);
+	color: var(--text);
+}
+/* its label, as a tooltip */
+.copy::after {
+	content: attr(aria-label);
+	position: absolute;
+	right: calc(100% + 0.4rem);
+	padding: 0.2rem 0.6rem;
+	border: 1px solid var(--line-strong);
+	border-radius: 6px;
+	background: var(--raised);
+	color: var(--text);
+	font-family: var(--sans);
+	font-size: var(--step--1);
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.12s;
+}
+.copy:focus-visible::after {
+	opacity: 1;
+}
+@media (hover: hover) {
+	.copy:hover::after {
+		opacity: 1;
+	}
+}
+/* room for the button */
+.block:has(.copy) pre {
+	padding-right: 3.25rem;
+}
+
+/* ---- the text of the docs ---- */
+
+.prose {
+	line-height: 1.7;
+}
+.prose > :is(p, ul, ol, .block, .scroll) {
+	margin: 1rem 0;
+}
+.prose h1 {
+	margin-bottom: 1.5rem;
+	font-size: 2.25rem;
+	letter-spacing: -0.015em;
+}
+.prose h2 {
+	margin: 2.75rem 0 0.75rem;
+	font-size: var(--step-1);
+	font-weight: 600;
+	line-height: 1.3;
+}
+.prose h2 a {
+	text-decoration: none;
+}
+.prose :is(ul, ol) {
+	padding-left: 1.25rem;
+}
+.prose li {
+	margin: 0.4rem 0;
+}
+.prose li::marker {
+	color: var(--muted);
+}
+.prose :not(pre) > code {
+	padding: 0.1em 0.35em;
+	border-radius: 5px;
+	background: var(--surface);
+	overflow-wrap: anywhere;
+}
+.scroll {
+	overflow-x: auto;
+}
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	border-bottom: 1px solid var(--line);
+	line-height: 1.5;
+}
+.prose :is(th, td) {
+	padding: 0.65rem 1.25rem 0.65rem 0;
+	text-align: left;
+	vertical-align: top;
+}
+.prose th {
+	color: var(--muted);
+	font-size: var(--step--1);
+	font-weight: 400;
+}
+.prose tbody tr {
+	border-top: 1px solid var(--line);
+}

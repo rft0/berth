@@ -17,7 +17,7 @@ Docker and Caddy idle at about 170 MB together on a fresh Debian 12.
 On a Debian or Ubuntu server:
 
 ```sh
-curl -fsSL https://github.com/rft0/berth/releases/latest/download/install.sh | sudo sh
+curl -fsSL https://berth.rafet.dev/install.sh | sudo sh
 ```
 
 That downloads berth, checks the file and runs `berth setup`, which installs the
@@ -212,6 +212,7 @@ internal/caddy    writes and reloads the Caddyfile
 internal/store    SQLite
 internal/dotenv   reads .env files
 web               the dashboard, in SvelteKit
+docs              the website with the documentation, in SvelteKit
 ```
 
 The dashboard is prerendered to plain files that are part of the berth binary, so
@@ -243,4 +244,12 @@ npm run dev --prefix web
 
 ```powershell
 go test ./...
+```
+
+The website is in `docs`, and its text in `docs/content`. The Go tests check every
+command in it and in this README. It also serves `install.sh`, so deploy it again
+after a change to that file:
+
+```powershell
+npm run dev --prefix docs
 ```

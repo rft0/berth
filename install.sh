@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs berth, Docker and Caddy on this server. Run it again to update.
 #
-#   curl -fsSL https://github.com/rft0/berth/releases/latest/download/install.sh | sudo sh
+#   curl -fsSL https://berth.rafet.dev/install.sh | sudo sh
 #
 # When berth-linux-<arch> lies next to this script, that file is installed and
 # nothing is downloaded from GitHub.
