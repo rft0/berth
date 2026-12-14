@@ -231,7 +231,7 @@ func TestForgiven(t *testing.T) {
 
 func TestStatic(t *testing.T) {
 	h, _ := open(t)
-	for path, want := range map[string]int{"/auth/login": 200, "/favicon.svg": 200, "/nope.js": 404, "/api/nope": 404, "/../web.go": 307} {
+	for path, want := range map[string]int{"/auth/login": 200, "/favicon.svg": 200, "/robots.txt": 200, "/nope.js": 404, "/api/nope": 404, "/../web.go": 307} {
 		if res := do(h, "GET", path, "", nil); res.StatusCode != want {
 			t.Errorf("%s: %s", path, res.Status)
 		}
