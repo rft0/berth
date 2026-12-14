@@ -28,8 +28,8 @@ var Version = "dev"
 
 var serverFlag string
 
-// Main runs the command line and returns the exit code.
-func Main() int {
+// newRoot builds the command line.
+func newRoot() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "berth",
 		Short:         "Deploy apps to your own small server",
@@ -54,8 +54,13 @@ func Main() int {
 		}
 	}
 	root.AddCommand(agentCmd(), serveCmd())
+	explain(root)
+	return root
+}
 
-	err := root.Execute()
+// Main runs the command line and returns the exit code.
+func Main() int {
+	err := newRoot().Execute()
 	if err == nil {
 		return 0
 	}
@@ -64,6 +69,9 @@ func Main() int {
 		fmt.Fprintf(os.Stderr, "\nLast output of the app:\n%s\n\n", indent(failed.Log))
 	}
 	fmt.Fprintln(os.Stderr, "Error:", err)
+	if hint := appsHint(err); hint != "" {
+		fmt.Fprintln(os.Stderr, hint)
+	}
 	return 1
 }
 

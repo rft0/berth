@@ -17,7 +17,7 @@ import (
 
 func listCmd() *cobra.Command {
 	return &cobra.Command{
-		Use: "ls", Aliases: []string{"list"}, Short: "List apps", Args: cobra.NoArgs,
+		Use: "ls", Aliases: []string{"list", "apps"}, Short: "List apps", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			var apps []core.AppView
 			if err := call(cmd, "list", nil, &apps); err != nil {
